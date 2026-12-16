@@ -108,6 +108,15 @@ public class POSRepository {
 
     public long processAtomicSale(Transaction transaction, int[] productIds, int[] quantities) { return billingDao.processAtomicSale(transaction, productIds, quantities); }
     public long processAtomicPurchase(Purchase purchase) { return billingDao.processAtomicPurchase(purchase); }
+    public void updatePurchase(Purchase purchase) { POSDatabase.databaseWriteExecutor.execute(() -> purchaseDao.update(purchase)); }
+    public void paySupplierDue(Supplier supplier, double amount) {
+        POSDatabase.databaseWriteExecutor.execute(() -> {
+            double next = Math.max(0.0, supplier.getOutstandingBalance() - amount);
+            supplier.setOutstandingBalance(next);
+            supplier.setUpdatedAt(System.currentTimeMillis());
+            supplierDao.update(supplier);
+        });
+    }
 
     public List<Purchase> getAllPurchases() { return purchaseDao.getAllPurchases(); }
     public List<Purchase> getRecentPurchases(int limit) { return purchaseDao.getRecentPurchases(limit); }

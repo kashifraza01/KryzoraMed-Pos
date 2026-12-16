@@ -1,5 +1,6 @@
 package com.pos.premium.ui.pos;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -38,7 +39,6 @@ public class POSFragment extends Fragment implements ProductAdapter.OnProductCli
     private PrinterDialogHelper printerHelper;
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
     private Runnable searchRunnable;
-    private static final long SEARCH_DEBOUNCE_MS = 250L;
 
     public POSFragment() {}
 
@@ -71,7 +71,7 @@ public class POSFragment extends Fragment implements ProductAdapter.OnProductCli
                 @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                     if (searchRunnable != null) searchHandler.removeCallbacks(searchRunnable);
                     searchRunnable = () -> viewModel.searchProducts(s != null ? s.toString() : "");
-                    searchHandler.postDelayed(searchRunnable, SEARCH_DEBOUNCE_MS);
+                    searchHandler.postDelayed(searchRunnable, 200L);
                 }
                 @Override public void afterTextChanged(Editable s) {}
             });
@@ -92,18 +92,43 @@ public class POSFragment extends Fragment implements ProductAdapter.OnProductCli
             if (cartSummaryBar != null) cartSummaryBar.setVisibility(qty > 0 ? View.VISIBLE : View.GONE);
             if (cartItemCountText != null) cartItemCountText.setText(qty + (qty == 1 ? " Item" : " Items"));
         });
-        viewModel.getTotal().observe(getViewLifecycleOwner(), tot -> { if (cartTotalText != null) cartTotalText.setText(FormatUtils.formatCurrency(tot != null ? tot : 0.0)); });
-        viewModel.getCheckoutSuccess().observe(getViewLifecycleOwner(), ok -> { if (Boolean.TRUE.equals(ok)) { viewModel.consumeCheckoutSuccess(); Toast.makeText(requireContext(), "Sale completed", Toast.LENGTH_SHORT).show(); } });
-        viewModel.getLastInvoice().observe(getViewLifecycleOwner(), inv -> { if (inv != null) { viewModel.consumeLastInvoice(); showInvoiceDialog(inv); } });
-        viewModel.getCartError().observe(getViewLifecycleOwner(), err -> { if (err != null && !err.isEmpty()) Toast.makeText(requireContext(), err, Toast.LENGTH_SHORT).show(); });
+        viewModel.getTotal().observe(getViewLifecycleOwner(), tot -> {
+            if (cartTotalText != null) cartTotalText.setText(FormatUtils.formatCurrency(tot != null ? tot : 0.0));
+        });
+        viewModel.getCheckoutSuccess().observe(getViewLifecycleOwner(), ok -> {
+            if (Boolean.TRUE.equals(ok)) {
+                viewModel.consumeCheckoutSuccess();
+                Toast.makeText(requireContext(), "Bill completed & stock updated", Toast.LENGTH_SHORT).show();
+            }
+        });
+        viewModel.getLastInvoice().observe(getViewLifecycleOwner(), inv -> {
+            if (inv != null) {
+                viewModel.consumeLastInvoice();
+                showInvoiceDialog(inv);
+            }
+        });
+        viewModel.getCartError().observe(getViewLifecycleOwner(), err -> {
+            if (err != null && !err.isEmpty()) Toast.makeText(requireContext(), err, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) viewModel.loadProducts();
     }
 
     private void showClearCartConfirmation() {
-        new AlertDialog.Builder(requireContext()).setTitle("Clear Cart").setMessage("Remove all items from current bill?").setPositiveButton("Clear", (d, w) -> viewModel.clearCart()).setNegativeButton("Cancel", null).show();
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Clear Cart")
+                .setMessage("Remove all items from current bill?")
+                .setPositiveButton("Clear", (d, w) -> viewModel.clearCart())
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    @Override public void onProductClick(Product product) { viewModel.addToCart(product); }
-    @Override public void onAddToCartClick(Product product) { viewModel.addToCart(product); }
+    @Override public void onProductClick(Product product) { viewModel.addToCart(product); Toast.makeText(requireContext(), "Added " + product.getName(), Toast.LENGTH_SHORT).show(); }
+    @Override public void onAddToCartClick(Product product) { onProductClick(product); }
     @Override public void onCategorySelected(String category) { viewModel.filterByCategory(category); }
 
     private void showCheckoutDialog() {
@@ -123,7 +148,57 @@ public class POSFragment extends Fragment implements ProductAdapter.OnProductCli
         MaterialButtonToggleGroup paymentToggle = dv.findViewById(R.id.paymentMethodToggle);
         MaterialButton completeBtn = dv.findViewById(R.id.btnCompleteBilling);
 
-        Runnable refresh = () -> {
+        final Runnable[] renderAll = new Runnable[1];
+        renderAll[0] = () -> {
+            List<CartItem> latest = viewModel.getCartItems().getValue();
+            if (latest == null || latest.isEmpty()) {
+                dialog.dismiss();
+                return;
+            }
+            if (container != null) {
+                container.removeAllViews();
+                for (CartItem item : latest) {
+                    LinearLayout row = new LinearLayout(requireContext());
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPadding(0, 8, 0, 8);
+
+                    TextView label = new TextView(requireContext());
+                    label.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    label.setText(item.getProduct().getName() + "\n" + FormatUtils.formatCurrency(item.getProduct().getPrice() * item.getQuantity()));
+                    label.setTextColor(Color.parseColor("#0F172A"));
+                    label.setTextSize(13f);
+
+                    Button btnMinus = new Button(requireContext());
+                    btnMinus.setText("-");
+                    btnMinus.setMinimumWidth(0);
+                    btnMinus.setMinWidth(84);
+                    btnMinus.setOnClickListener(v -> {
+                        viewModel.updateCartItemQuantity(item, item.getQuantity() - 1);
+                        renderAll[0].run();
+                    });
+
+                    TextView qtyTxt = new TextView(requireContext());
+                    qtyTxt.setText(" " + item.getQuantity() + " ");
+                    qtyTxt.setTextColor(Color.parseColor("#0F172A"));
+                    qtyTxt.setTextSize(14f);
+
+                    Button btnPlus = new Button(requireContext());
+                    btnPlus.setText("+");
+                    btnPlus.setMinimumWidth(0);
+                    btnPlus.setMinWidth(84);
+                    btnPlus.setOnClickListener(v -> {
+                        viewModel.updateCartItemQuantity(item, item.getQuantity() + 1);
+                        renderAll[0].run();
+                    });
+
+                    row.addView(label);
+                    row.addView(btnMinus);
+                    row.addView(qtyTxt);
+                    row.addView(btnPlus);
+                    container.addView(row);
+                }
+            }
             if (subText != null) subText.setText(FormatUtils.formatCurrency(viewModel.getSubtotal().getValue() != null ? viewModel.getSubtotal().getValue() : 0.0));
             if (taxText != null) taxText.setText(FormatUtils.formatCurrency(viewModel.getTax().getValue() != null ? viewModel.getTax().getValue() : 0.0));
             if (totalText != null) totalText.setText(FormatUtils.formatCurrency(viewModel.getTotal().getValue() != null ? viewModel.getTotal().getValue() : 0.0));
@@ -132,22 +207,16 @@ public class POSFragment extends Fragment implements ProductAdapter.OnProductCli
             if (discountAmountText != null) discountAmountText.setText("-" + FormatUtils.formatCurrency(disc));
         };
 
-        if (container != null) {
-            container.removeAllViews();
-            for (CartItem item : items) {
-                TextView row = new TextView(requireContext());
-                row.setPadding(0, 8, 0, 8);
-                row.setText(item.getProduct().getName() + " x" + item.getQuantity() + " - " + FormatUtils.formatCurrency(item.getProduct().getPrice() * item.getQuantity()));
-                container.addView(row);
-            }
-        }
-
         if (discountToggle != null) {
             discountToggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
                 if (!isChecked) return;
-                if (checkedId == R.id.btnDiscountNone) { if (discountLayout != null) discountLayout.setVisibility(View.GONE); viewModel.removeDiscount(); }
-                else if (discountLayout != null) discountLayout.setVisibility(View.VISIBLE);
-                refresh.run();
+                if (checkedId == R.id.btnDiscountNone) {
+                    if (discountLayout != null) discountLayout.setVisibility(View.GONE);
+                    viewModel.removeDiscount();
+                } else if (discountLayout != null) {
+                    discountLayout.setVisibility(View.VISIBLE);
+                }
+                renderAll[0].run();
             });
         }
 
@@ -155,23 +224,26 @@ public class POSFragment extends Fragment implements ProductAdapter.OnProductCli
             discountInput.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    double val = 0.0; try { val = Double.parseDouble(s.toString()); } catch (Exception ignored) {}
+                    double val = 0.0;
+                    try { val = Double.parseDouble(s.toString()); } catch (Exception ignored) {}
                     if (discountToggle != null && discountToggle.getCheckedButtonId() == R.id.btnDiscountPercent) viewModel.applyPercentageDiscount(val);
                     else if (discountToggle != null && discountToggle.getCheckedButtonId() == R.id.btnDiscountFixed) viewModel.applyFixedDiscount(val);
-                    refresh.run();
+                    renderAll[0].run();
                 }
                 @Override public void afterTextChanged(Editable s) {}
             });
         }
 
-        refresh.run();
+        renderAll[0].run();
+
         if (completeBtn != null) {
             completeBtn.setOnClickListener(v -> {
                 String method = "Cash";
                 if (paymentToggle != null) {
                     int id = paymentToggle.getCheckedButtonId();
-                    if (id == R.id.btnPayCard) method = "Card";
-                    else if (id == R.id.btnPayInsurance) method = "Insurance";
+                    if (id == R.id.btnPayEasypaisa) method = "Easypaisa";
+                    else if (id == R.id.btnPayJazzcash) method = "JazzCash";
+                    else if (id == R.id.btnPayCard) method = "Card";
                 }
                 viewModel.checkout(method, sessionManager.getUserId(), sessionManager.getDisplayName());
                 dialog.dismiss();
@@ -185,8 +257,16 @@ public class POSFragment extends Fragment implements ProductAdapter.OnProductCli
         TextView receiptText = view.findViewById(R.id.receiptText);
         ImageView logo = view.findViewById(R.id.receiptLogoImage);
         ShopSettingsManager settings = new ShopSettingsManager(requireContext());
-        if (logo != null && settings.hasLogo() && settings.getLogoBitmap() != null) { logo.setVisibility(View.VISIBLE); logo.setImageBitmap(settings.getLogoBitmap()); }
+        if (logo != null && settings.hasLogo() && settings.getLogoBitmap() != null) {
+            logo.setVisibility(View.VISIBLE);
+            logo.setImageBitmap(settings.getLogoBitmap());
+        }
         if (receiptText != null) receiptText.setText(invoice.toPrintableReceipt());
-        new AlertDialog.Builder(requireContext()).setTitle("Receipt").setView(view).setPositiveButton("Print", (d, w) -> printerHelper.printInvoice(invoice)).setNegativeButton("Done", (d, w) -> d.dismiss()).show();
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Invoice Receipt")
+                .setView(view)
+                .setPositiveButton("Print", (d, w) -> printerHelper.printInvoice(invoice))
+                .setNegativeButton("Done", (d, w) -> d.dismiss())
+                .show();
     }
 }

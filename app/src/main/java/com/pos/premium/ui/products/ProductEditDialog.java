@@ -8,9 +8,8 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.Toast;
-
 import androidx.annotation.Nullable;
-
+import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -20,11 +19,7 @@ import com.pos.premium.data.db.POSDatabase;
 import com.pos.premium.data.model.Product;
 import com.pos.premium.data.repository.POSRepository;
 import com.pos.premium.utils.FormatUtils;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Calendar;
-import java.util.List;
+import java.util.*;
 
 public final class ProductEditDialog {
 
@@ -34,33 +29,31 @@ public final class ProductEditDialog {
 
     private ProductEditDialog() {}
 
-    public static void show(Context context, @Nullable Product existing,
-                            OnProductSavedListener listener) {
+    public static void show(Context context, @Nullable Product existing, OnProductSavedListener listener) {
+        show(context, existing, listener, null);
+    }
 
-        View view = LayoutInflater.from(context)
-                .inflate(R.layout.dialog_edit_product, null);
+    public static void show(Context context, @Nullable Product existing, OnProductSavedListener listener, @Nullable Runnable onDelete) {
+        View view = LayoutInflater.from(context).inflate(R.layout.dialog_edit_product, null);
 
-        TextInputEditText name        = view.findViewById(R.id.inputMedName);
-        TextInputEditText strength    = view.findViewById(R.id.inputMedStrength);
-        TextInputEditText dosageForm  = view.findViewById(R.id.inputMedDosageForm);
-        TextInputEditText manufacturer= view.findViewById(R.id.inputMedManufacturer);
-        TextInputEditText price       = view.findViewById(R.id.inputMedPrice);
-        TextInputEditText cost        = view.findViewById(R.id.inputMedCost);
-        TextInputEditText stock       = view.findViewById(R.id.inputMedStock);
-        TextInputEditText lowStock    = view.findViewById(R.id.inputMedLowStock);
-        TextInputEditText batch       = view.findViewById(R.id.inputMedBatch);
+        TextInputEditText name = view.findViewById(R.id.inputMedName);
+        TextInputEditText strength = view.findViewById(R.id.inputMedStrength);
+        TextInputEditText dosageForm = view.findViewById(R.id.inputMedDosageForm);
+        TextInputEditText manufacturer = view.findViewById(R.id.inputMedManufacturer);
+        TextInputEditText price = view.findViewById(R.id.inputMedPrice);
+        TextInputEditText cost = view.findViewById(R.id.inputMedCost);
+        TextInputEditText stock = view.findViewById(R.id.inputMedStock);
+        TextInputEditText lowStock = view.findViewById(R.id.inputMedLowStock);
+        TextInputEditText batch = view.findViewById(R.id.inputMedBatch);
         AutoCompleteTextView category = view.findViewById(R.id.inputMedCategory);
-        TextInputEditText barcode     = view.findViewById(R.id.inputMedBarcode);
-        MaterialButton    btnExpiry   = view.findViewById(R.id.btnPickExpiry);
-        MaterialSwitch    rxSwitch    = view.findViewById(R.id.switchMedRx);
+        TextInputEditText barcode = view.findViewById(R.id.inputMedBarcode);
+        MaterialButton btnExpiry = view.findViewById(R.id.btnPickExpiry);
+        MaterialSwitch rxSwitch = view.findViewById(R.id.switchMedRx);
 
-        
         setupCategoryDropdown(context, category, existing != null ? existing.getCategory() : null);
 
         final long[] pickedExpiry = {existing != null ? existing.getExpiryDate() : 0L};
-        if (pickedExpiry[0] > 0) {
-            btnExpiry.setText("📅  Expiry: " + FormatUtils.formatDate(pickedExpiry[0]));
-        }
+        if (pickedExpiry[0] > 0) btnExpiry.setText("Expiry: " + FormatUtils.formatDate(pickedExpiry[0]));
 
         if (existing != null) {
             name.setText(existing.getName());
@@ -87,36 +80,39 @@ public final class ProductEditDialog {
                 Calendar picked = Calendar.getInstance();
                 picked.set(year, month, day, 23, 59, 59);
                 pickedExpiry[0] = picked.getTimeInMillis();
-                btnExpiry.setText("📅  Expiry: " + FormatUtils.formatDate(pickedExpiry[0]));
+                btnExpiry.setText("Expiry: " + FormatUtils.formatDate(pickedExpiry[0]));
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
         });
 
-        String title = existing == null ? "💊  Add medicine" : "✏  Edit medicine";
-
-        
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(context,
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context,
                 com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog)
-                .setTitle(title)
+                .setTitle(existing == null ? "Add Medicine" : "Edit Medicine")
                 .setView(view)
                 .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
-                .show();
-        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                .setNegativeButton("Cancel", null);
+
+        if (existing != null && onDelete != null) {
+            builder.setNeutralButton("Delete", (d, w) -> {
+                new AlertDialog.Builder(context)
+                        .setTitle("Delete Medicine")
+                        .setMessage("Remove " + existing.getName() + " from inventory?")
+                        .setPositiveButton("Delete", (d2, w2) -> {
+                            onDelete.run();
+                            Toast.makeText(context, "Medicine deleted", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
+        }
+
+        AlertDialog dialog = builder.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String n = textOf(name);
-            if (TextUtils.isEmpty(n)) {
-                name.setError("Required");
-                return;
-            }
+            if (TextUtils.isEmpty(n)) { name.setError("Required"); return; }
             double pr = parseDouble(textOf(price), -1);
-            if (pr < 0) {
-                price.setError("Required");
-                return;
-            }
+            if (pr < 0) { price.setError("Required"); return; }
             int st = parseInt(textOf(stock), -1);
-            if (st < 0) {
-                stock.setError("Required");
-                return;
-            }
+            if (st < 0) { stock.setError("Required"); return; }
 
             Product product = existing != null ? existing : new Product();
             product.setName(n);
@@ -138,69 +134,28 @@ public final class ProductEditDialog {
 
             listener.onProductSaved(product, existing == null);
             dialog.dismiss();
-            Toast.makeText(context,
-                    existing == null ? "✓ Medicine added" : "✓ Medicine updated",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, existing == null ? "Medicine added" : "Medicine updated", Toast.LENGTH_SHORT).show();
         });
     }
 
     private static void setupCategoryDropdown(Context context, AutoCompleteTextView categoryView, String currentCategory) {
-        
-        List<String> defaultCategories = Arrays.asList(
-                "Analgesics", "Antibiotics", "Antiseptics", "Cardiac", "Dermatology",
-                "Diabetes", "Gastrointestinal", "Multivitamins", "Ophthalmic", "Respiratory",
-                "Supplements", "Surgical", "Other"
-        );
-
-        
+        List<String> defaults = Arrays.asList("Analgesics", "Antibiotics", "Antiseptics", "Cardiac", "Dermatology", "Diabetes", "Gastro", "Syrups", "Surgical", "Vitamins", "Other");
         POSRepository repo = new POSRepository(context.getApplicationContext());
         POSDatabase.databaseWriteExecutor.execute(() -> {
-            List<String> dbCategories = repo.getAllCategories();
-            List<String> allCategories = new ArrayList<>();
-
-            
-            allCategories.addAll(defaultCategories);
-
-            
-            for (String cat : dbCategories) {
-                if (!allCategories.contains(cat)) {
-                    allCategories.add(cat);
-                }
-            }
-
-            
-            java.util.Collections.sort(allCategories);
-
-            
+            List<String> dbCats = repo.getAllCategories();
+            List<String> all = new ArrayList<>(defaults);
+            if (dbCats != null) for (String c : dbCats) if (!all.contains(c)) all.add(c);
+            Collections.sort(all);
             if (context instanceof android.app.Activity) {
                 ((android.app.Activity) context).runOnUiThread(() -> {
-                    ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                            context, android.R.layout.simple_dropdown_item_1line, allCategories);
-                    categoryView.setAdapter(adapter);
-
-                    
-                    if (currentCategory != null && !currentCategory.isEmpty()) {
-                        categoryView.setText(currentCategory, false);
-                    } else {
-                        
-                        if (!allCategories.isEmpty()) {
-                            categoryView.setText(allCategories.get(0), false);
-                        }
-                    }
+                    categoryView.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, all));
+                    categoryView.setText(currentCategory != null && !currentCategory.isEmpty() ? currentCategory : all.get(0), false);
                 });
             }
         });
     }
 
-    private static String textOf(TextInputEditText e) {
-        return e.getText() != null ? e.getText().toString().trim() : "";
-    }
-    private static double parseDouble(String s, double def) {
-        try { return s.isEmpty() ? def : Double.parseDouble(s); }
-        catch (NumberFormatException ex) { return def; }
-    }
-    private static int parseInt(String s, int def) {
-        try { return s.isEmpty() ? def : Integer.parseInt(s); }
-        catch (NumberFormatException ex) { return def; }
-    }
+    private static String textOf(TextInputEditText e) { return e.getText() != null ? e.getText().toString().trim() : ""; }
+    private static double parseDouble(String s, double def) { try { return s.isEmpty() ? def : Double.parseDouble(s); } catch (Exception ex) { return def; } }
+    private static int parseInt(String s, int def) { try { return s.isEmpty() ? def : Integer.parseInt(s); } catch (Exception ex) { return def; } }
 }

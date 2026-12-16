@@ -1,7 +1,10 @@
 package com.pos.premium.ui.products;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.*;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -14,11 +17,13 @@ import com.pos.premium.data.db.POSDatabase;
 import com.pos.premium.data.model.Product;
 import com.pos.premium.data.repository.POSRepository;
 import com.pos.premium.ui.adapters.ProductAdapter;
+import com.pos.premium.utils.SessionManager;
 import java.util.List;
 
 public class ProductsFragment extends Fragment implements ProductAdapter.OnProductClickListener {
     private ProductAdapter adapter;
     private POSRepository repository;
+    private SessionManager sessionManager;
 
     public ProductsFragment() {}
 
@@ -31,6 +36,7 @@ public class ProductsFragment extends Fragment implements ProductAdapter.OnProdu
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         repository = new POSRepository(requireContext());
+        sessionManager = new SessionManager(requireContext());
         RecyclerView recycler = view.findViewById(R.id.productsListRecycler);
         adapter = new ProductAdapter(this);
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -40,28 +46,70 @@ public class ProductsFragment extends Fragment implements ProductAdapter.OnProdu
         View searchBtn = view.findViewById(R.id.btnSearchProducts);
         FloatingActionButton addFab = view.findViewById(R.id.addProductFab);
 
+        if (searchInput != null) {
+            searchInput.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    filterProducts(s != null ? s.toString().trim() : "");
+                }
+                @Override public void afterTextChanged(Editable s) {}
+            });
+        }
+
         if (searchBtn != null) {
             searchBtn.setOnClickListener(v -> {
                 String q = searchInput != null && searchInput.getText() != null ? searchInput.getText().toString().trim() : "";
-                POSDatabase.databaseWriteExecutor.execute(() -> {
-                    List<Product> results = q.isEmpty() ? repository.getAllProducts() : repository.searchProducts(q);
-                    if (isAdded()) requireActivity().runOnUiThread(() -> adapter.submitList(results));
-                });
+                filterProducts(q);
             });
         }
+
         if (addFab != null) {
-            addFab.setOnClickListener(v -> ProductEditDialog.show(requireContext(), null, (p, isNew) -> loadProducts()));
+            if (sessionManager.isCashier()) {
+                addFab.setVisibility(View.GONE);
+            } else {
+                addFab.setOnClickListener(v -> ProductEditDialog.show(requireContext(), null, (p, isNew) -> {
+                    repository.insertProduct(p);
+                    loadProducts();
+                }));
+            }
         }
         loadProducts();
     }
 
-    private void loadProducts() {
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadProducts();
+    }
+
+    private void filterProducts(String q) {
         POSDatabase.databaseWriteExecutor.execute(() -> {
-            List<Product> list = repository.getAllProducts();
-            if (isAdded()) requireActivity().runOnUiThread(() -> adapter.submitList(list));
+            List<Product> results = q.isEmpty() ? repository.getAllProducts() : repository.searchProducts(q);
+            if (isAdded()) requireActivity().runOnUiThread(() -> adapter.submitList(results));
         });
     }
 
-    @Override public void onProductClick(Product product) { ProductEditDialog.show(requireContext(), product, (p, isNew) -> loadProducts()); }
-    @Override public void onAddToCartClick(Product product) { onProductClick(product); }
+    private void loadProducts() {
+        filterProducts("");
+    }
+
+    @Override
+    public void onProductClick(Product product) {
+        if (sessionManager.isCashier()) {
+            Toast.makeText(requireContext(), product.getName() + " — Stock: " + product.getStock(), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ProductEditDialog.show(requireContext(), product, (p, isNew) -> {
+            repository.updateProduct(p);
+            loadProducts();
+        }, () -> {
+            repository.deleteProduct(product);
+            loadProducts();
+        });
+    }
+
+    @Override
+    public void onAddToCartClick(Product product) {
+        onProductClick(product);
+    }
 }

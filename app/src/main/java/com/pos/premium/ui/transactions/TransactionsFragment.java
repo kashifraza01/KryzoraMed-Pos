@@ -1,6 +1,8 @@
 package com.pos.premium.ui.transactions;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.*;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,6 +16,7 @@ import com.pos.premium.data.model.Transaction;
 import com.pos.premium.data.repository.POSRepository;
 import com.pos.premium.ui.adapters.TransactionAdapter;
 import com.pos.premium.utils.ReceiptViewer;
+import com.pos.premium.utils.SessionManager;
 import java.util.*;
 
 public class TransactionsFragment extends Fragment {
@@ -31,8 +34,10 @@ public class TransactionsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         repository = new POSRepository(requireContext());
+        SessionManager session = new SessionManager(requireContext());
         RecyclerView recycler = view.findViewById(R.id.transactionsRecycler);
         adapter = new TransactionAdapter();
+        adapter.setShowProfit(session.isAdmin());
         adapter.setOnTransactionClickListener(txn -> ReceiptViewer.show(requireContext(), txn));
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         recycler.setAdapter(adapter);
@@ -41,27 +46,47 @@ public class TransactionsFragment extends Fragment {
         View searchBtn = view.findViewById(R.id.btnSearch);
         View clearBtn = view.findViewById(R.id.btnClearAll);
 
-        if (searchBtn != null) {
-            searchBtn.setOnClickListener(v -> {
-                String q = searchInput != null && searchInput.getText() != null ? searchInput.getText().toString().trim().toLowerCase(Locale.US) : "";
-                POSDatabase.databaseWriteExecutor.execute(() -> {
-                    List<Transaction> all = repository.getAllTransactionsSync();
-                    List<Transaction> filtered = new ArrayList<>();
-                    for (Transaction t : all) {
-                        if (q.isEmpty() || (t.getTransactionId() != null && t.getTransactionId().toLowerCase(Locale.US).contains(q)) || (t.getItemsSummary() != null && t.getItemsSummary().toLowerCase(Locale.US).contains(q))) filtered.add(t);
-                    }
-                    if (isAdded()) requireActivity().runOnUiThread(() -> adapter.submitList(filtered));
-                });
+        if (searchInput != null) {
+            searchInput.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    filterTransactions(s != null ? s.toString().trim() : "");
+                }
+                @Override public void afterTextChanged(Editable s) {}
             });
         }
-        if (clearBtn != null) clearBtn.setOnClickListener(v -> { if (searchInput != null) searchInput.setText(""); loadTransactions(); });
-        loadTransactions();
+        if (searchBtn != null) {
+            searchBtn.setOnClickListener(v -> filterTransactions(searchInput != null && searchInput.getText() != null ? searchInput.getText().toString().trim() : ""));
+        }
+        if (clearBtn != null) {
+            clearBtn.setOnClickListener(v -> {
+                if (searchInput != null) searchInput.setText("");
+                filterTransactions("");
+            });
+        }
+        filterTransactions("");
     }
 
-    private void loadTransactions() {
+    @Override
+    public void onResume() {
+        super.onResume();
+        filterTransactions("");
+    }
+
+    private void filterTransactions(String rawQuery) {
+        String q = rawQuery.toLowerCase(Locale.US);
         POSDatabase.databaseWriteExecutor.execute(() -> {
-            List<Transaction> list = repository.getAllTransactionsSync();
-            if (isAdded()) requireActivity().runOnUiThread(() -> adapter.submitList(list));
+            List<Transaction> all = repository.getAllTransactionsSync();
+            List<Transaction> filtered = new ArrayList<>();
+            for (Transaction t : all) {
+                if (q.isEmpty()
+                        || (t.getTransactionId() != null && t.getTransactionId().toLowerCase(Locale.US).contains(q))
+                        || (t.getItemsSummary() != null && t.getItemsSummary().toLowerCase(Locale.US).contains(q))
+                        || (t.getPaymentMethod() != null && t.getPaymentMethod().toLowerCase(Locale.US).contains(q))) {
+                    filtered.add(t);
+                }
+            }
+            if (isAdded()) requireActivity().runOnUiThread(() -> adapter.submitList(filtered));
         });
     }
 }
