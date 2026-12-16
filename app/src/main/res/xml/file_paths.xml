@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    
+    <external-files-path name="ext_files" path="." />
+    <external-files-path name="ext_documents" path="Documents/" />
+    
+    <external-path name="documents" path="Documents/" />
+    
+    <cache-path name="cache" path="." />
+</paths>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/dashboardFragment"
+        android:icon="@drawable/ic_dashboard"
+        android:title="@string/nav_dashboard" />
+
+    <item
+        android:id="@+id/posFragment"
+        android:icon="@drawable/ic_pos"
+        android:title="@string/nav_pos" />
+
+    <item
+        android:id="@+id/productsFragment"
+        android:icon="@drawable/ic_products"
+        android:title="@string/nav_products" />
+
+    <item
+        android:id="@+id/transactionsFragment"
+        android:icon="@drawable/ic_transactions"
+        android:title="@string/nav_transactions" />
+
+    <item
+        android:id="@+id/reportsFragment"
+        android:icon="@drawable/ic_trending_up"
+        android:title="@string/nav_reports" />
+
+</menu>

@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KryzoraMedPOS</string>
+
+    
+    <string name="login_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to your medical billing terminal</string>
+    <string name="hint_username">Username</string>
+    <string name="hint_password">Password</string>
+    <string name="btn_login">Sign In</string>
+    <string name="login_error_empty">Please fill in all fields</string>
+    <string name="login_error_invalid">Invalid username or password</string>
+    <string name="login_role_admin">Admin</string>
+    <string name="login_role_cashier">Cashier</string>
+    <string name="login_remember_me">Remember me</string>
+    <string name="login_forgot_password">Forgot Password?</string>
+
+    
+    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_greeting_morning">Good Morning</string>
+    <string name="dashboard_greeting_afternoon">Good Afternoon</string>
+    <string name="dashboard_greeting_evening">Good Evening</string>
+    <string name="dashboard_today_sales">Today\'s Sales</string>
+    <string name="dashboard_total_orders">Total Orders</string>
+    <string name="dashboard_avg_order">Avg. Order</string>
+    <string name="dashboard_top_items">Top Items</string>
+    <string name="dashboard_recent_transactions">Recent Transactions</string>
+    <string name="dashboard_quick_actions">Quick Actions</string>
+    <string name="dashboard_revenue">Revenue</string>
+    <string name="dashboard_profit">Profit</string>
+
+    
+    <string name="pos_title">Medical Billing</string>
+    <string name="pos_search_hint">Search medicines…</string>
+    <string name="pos_all_categories">All</string>
+    <string name="pos_cart">Cart</string>
+    <string name="pos_empty_cart">Your cart is empty</string>
+    <string name="pos_empty_cart_desc">Tap on products to add them</string>
+    <string name="pos_subtotal">Subtotal</string>
+    <string name="pos_tax">Tax (10%%)</string>
+    <string name="pos_discount">Discount</string>
+    <string name="pos_total">Total</string>
+    <string name="pos_checkout">Checkout</string>
+    <string name="pos_clear_cart">Clear Cart</string>
+    <string name="pos_items_count">%d items</string>
+    <string name="pos_hold_order">Hold Order</string>
+
+    
+    <string name="products_title">Medicines</string>
+    <string name="products_add">Add Medicine</string>
+    <string name="products_edit">Edit Medicine</string>
+    <string name="products_name">Medicine Name</string>
+    <string name="products_price">MRP (Selling Price)</string>
+    <string name="products_purchase_price">Purchase Price</string>
+    <string name="products_category">Category</string>
+    <string name="products_stock">Stock</string>
+    <string name="products_barcode">Barcode</string>
+    <string name="products_description">Description</string>
+    <string name="products_expiry_date">Expiry Date</string>
+    <string name="products_batch_number">Batch Number</string>
+    <string name="products_manufacturer">Manufacturer</string>
+    <string name="products_dosage_form">Dosage Form</string>
+    <string name="products_strength">Strength</string>
+    <string name="products_supplier">Supplier</string>
+    <string name="products_expired">EXPIRED</string>
+    <string name="products_near_expiry">Near Expiry</string>
+    <string name="products_low_stock">Low Stock</string>
+    <string name="products_out_of_stock">Out of Stock</string>
+    <string name="products_cannot_sell_expired">Cannot sell expired medicine</string>
+
+    
+    <string name="transactions_title">Transactions</string>
+    <string name="transactions_today">Today</string>
+    <string name="transactions_week">This Week</string>
+    <string name="transactions_month">This Month</string>
+    <string name="transactions_all">All</string>
+    <string name="transactions_empty">No transactions found</string>
+
+    
+    <string name="settings_title">Settings</string>
+    <string name="settings_store_info">Store Information</string>
+    <string name="settings_store_name">Store Name</string>
+    <string name="settings_store_address">Address</string>
+    <string name="settings_printer">Printer Setup</string>
+    <string name="settings_tax_rate">Tax Rate</string>
+    <string name="settings_currency">Currency</string>
+    <string name="settings_logout">Logout</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">v1.0.0</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_notifications">Notifications</string>
+
+    
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_pos">Billing</string>
+    <string name="nav_products">Medicines</string>
+    <string name="nav_transactions">History</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_settings">Settings</string>
+
+    
+    <string name="suppliers_title">Suppliers</string>
+    <string name="suppliers_add">Add Supplier</string>
+    <string name="suppliers_name">Supplier Name</string>
+    <string name="suppliers_contact">Contact Person</string>
+    <string name="suppliers_phone">Phone</string>
+    <string name="suppliers_email">Email</string>
+    <string name="suppliers_balance">Outstanding Balance</string>
+
+    
+    <string name="profit_title">Profit Report</string>
+    <string name="profit_today">Today\'s Profit</string>
+    <string name="profit_margin">Profit Margin</string>
+    <string name="profit_cost">Cost of Goods</string>
+    <string name="profit_revenue">Revenue</string>
+
+    
+    <string name="invoice_title">Invoice</string>
+    <string name="invoice_number">Invoice #</string>
+    <string name="invoice_subtotal">Subtotal</string>
+    <string name="invoice_discount">Discount</string>
+    <string name="invoice_discount_none">No Discount</string>
+    <string name="invoice_discount_percent">Percentage (%%)</string>
+    <string name="invoice_discount_fixed">Fixed Amount (Rs)</string>
+    <string name="invoice_tax">GST</string>
+    <string name="invoice_total">Total</string>
+    <string name="invoice_payment_method">Payment Method</string>
+    <string name="invoice_complete">Complete Billing</string>
+    <string name="invoice_print">Print Invoice</string>
+    <string name="invoice_receipt">Invoice Receipt</string>
+
+    
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="search">Search</string>
+    <string name="loading">Loading…</string>
+    <string name="currency_format">$%,.2f</string>
+    <string name="confirm_logout">Are you sure you want to logout?</string>
+    <string name="confirm_clear_cart">Clear all items from cart?</string>
+
+    
+    <string name="printer_title">Printer Setup</string>
+    <string name="printer_status_connected">Connected</string>
+    <string name="printer_status_disconnected">Not Connected</string>
+    <string name="printer_status_connecting">Connecting…</string>
+    <string name="printer_paired_devices">Paired Devices</string>
+    <string name="printer_discovered_devices">Discovered Devices</string>
+    <string name="printer_scan">Scan for New Devices</string>
+    <string name="printer_scanning">Scanning…</string>
+    <string name="printer_test_print">Test Print</string>
+    <string name="printer_disconnect">Disconnect</string>
+    <string name="printer_print_success">Invoice printed successfully!</string>
+    <string name="printer_print_failed">Print failed</string>
+    <string name="printer_not_connected">Printer not connected</string>
+    <string name="printer_no_bluetooth">Bluetooth not available on this device</string>
+    <string name="printer_enable_bluetooth">Please enable Bluetooth</string>
+    <string name="printer_permissions_required">Bluetooth permissions required</string>
+
+    
+    <string name="about_app_name">KryzoraMedPOS</string>
+    <string name="about_developer">Kryzora Solutions</string>
+    <string name="about_description">Medical billing with Bluetooth printing, analytics, and atomic transaction safety.</string>
+    <string name="about_contact">03202091747</string>
+    <string name="about_powered_by">Powered by Kryzora Solutions</string>
+
+    
+    <string name="export_csv">Export CSV</string>
+    <string name="export_report">Export Report</string>
+    <string name="export_share">Share</string>
+
+    
+    <string name="logs_title">Error Logs</string>
+    <string name="logs_share">Share Logs</string>
+    <string name="logs_clear">Clear All Logs</string>
+</resources>

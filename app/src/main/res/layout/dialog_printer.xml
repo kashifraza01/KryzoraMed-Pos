@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/spacing_lg"
+    android:background="@color/bg_surface">
+
+    
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/printerStatusCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/spacing_md"
+        app:cardBackgroundColor="@color/bg_card"
+        app:cardCornerRadius="@dimen/corner_radius_md"
+        app:cardElevation="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/spacing_md">
+
+            <View
+                android:id="@+id/printerStatusDot"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:background="@drawable/bg_circle_primary"
+                android:backgroundTint="@color/error"
+                android:layout_marginEnd="@dimen/spacing_sm" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/printerStatusText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Not Connected"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_md"
+                    android:fontFamily="sans-serif-medium" />
+                <TextView
+                    android:id="@+id/printerNameText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="No printer selected"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="@dimen/text_xs" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDisconnect"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="Disconnect"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Paired Devices"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/text_sm"
+        android:fontFamily="sans-serif-medium"
+        android:layout_marginBottom="@dimen/spacing_sm" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/pairedDevicesRecycler"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxHeight="200dp"
+        android:nestedScrollingEnabled="true"
+        android:layout_marginBottom="@dimen/spacing_md" />
+
+    
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDiscoverDevices"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🔍  Scan for New Devices"
+        android:textSize="@dimen/text_sm"
+        android:layout_marginBottom="@dimen/spacing_sm" />
+
+    
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/discoveryProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        app:indicatorColor="@color/primary"
+        app:trackColor="@color/bg_card"
+        android:visibility="gone"
+        android:layout_marginBottom="@dimen/spacing_sm" />
+
+    
+    <TextView
+        android:id="@+id/discoveredTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Discovered Devices"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/text_sm"
+        android:fontFamily="sans-serif-medium"
+        android:layout_marginBottom="@dimen/spacing_sm"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/discoveredDevicesRecycler"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxHeight="200dp"
+        android:nestedScrollingEnabled="true"
+        android:layout_marginBottom="@dimen/spacing_md"
+        android:visibility="gone" />
+
+    
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end"
+        android:layout_marginTop="@dimen/spacing_sm">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTestPrint"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Test Print"
+            android:textSize="@dimen/text_sm"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClosePrinterDialog"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Close"
+            android:textSize="@dimen/text_sm"
+            app:backgroundTint="@color/primary" />
+    </LinearLayout>
+
+</LinearLayout>
