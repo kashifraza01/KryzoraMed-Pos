@@ -9,6 +9,7 @@ import java.util.Calendar;
 import java.util.List;
 
 public class POSRepository {
+    private final POSDatabase db;
     private final UserDao userDao;
     private final ProductDao productDao;
     private final TransactionDao transactionDao;
@@ -19,7 +20,7 @@ public class POSRepository {
     public POSRepository(Application application) { this(application.getApplicationContext()); }
 
     public POSRepository(Context context) {
-        POSDatabase db = POSDatabase.getDatabase(context);
+        this.db = POSDatabase.getDatabase(context);
         this.userDao = db.userDao();
         this.productDao = db.productDao();
         this.transactionDao = db.transactionDao();
@@ -29,10 +30,7 @@ public class POSRepository {
     }
 
     public void ensureDefaultUsers() {
-        if (userDao.getUserCount() == 0) {
-            userDao.insert(new User("admin", PasswordHasher.hashPassword("admin123"), "Dr. Tariq Mahmood", "ADMIN"));
-            userDao.insert(new User("cashier", PasswordHasher.hashPassword("cashier123"), "Ayesha Siddiqui", "CASHIER"));
-        }
+        POSDatabase.seedAll(db);
     }
 
     public void migratePasswordsToHash() {
@@ -40,14 +38,26 @@ public class POSRepository {
         if (users == null) return;
         for (User u : users) {
             String pw = u.getPassword();
-            if (pw != null && pw.length() != 64) {
+            if (pw != null && !u.isPasswordHashed() && pw.length() != 64) {
                 u.setPassword(PasswordHasher.hashPassword(pw));
+                u.setPasswordHashed(true);
                 userDao.update(u);
             }
         }
     }
 
-    public User authenticate(String username, String passwordHash) { return userDao.authenticate(username, passwordHash); }
+    public User authenticate(String username, String password) {
+        ensureDefaultUsers();
+        if (username == null || password == null) return null;
+        String cleanUser = username.trim();
+        String cleanPass = password.trim();
+        User u = userDao.authenticate(cleanUser, PasswordHasher.hashPassword(cleanPass));
+        if (u == null) {
+            u = userDao.authenticate(cleanUser, cleanPass);
+        }
+        return u;
+    }
+
     public User getUserById(int id) { return userDao.getUserById(id); }
     public List<User> getAllActiveUsers() { return userDao.getAllActiveUsers(); }
     public void insertUser(User user) { POSDatabase.databaseWriteExecutor.execute(() -> userDao.insert(user)); }
@@ -104,6 +114,7 @@ public class POSRepository {
     public List<Purchase> getPurchasesBySupplierId(int supplierId) { return purchaseDao.getPurchasesBySupplierId(supplierId); }
     public List<Purchase> getPurchasesByProductId(int productId) { return purchaseDao.getPurchasesByProductId(productId); }
     public Double getTotalPurchaseCostSince(long since) { return purchaseDao.getTotalPurchaseCostSince(since); }
+    public Double getTodayTotalPurchaseCost() { return purchaseDao.getTotalPurchaseCostSince(getStartOfDay()); }
     public int getPendingPaymentCount() { return purchaseDao.getPendingPaymentCount(); }
     public Double getTotalOutstandingPurchaseAmount() { return purchaseDao.getTotalOutstandingPurchaseAmount(); }
     public Product revalidateProduct(int productId) { return productDao.getProductById(productId); }
