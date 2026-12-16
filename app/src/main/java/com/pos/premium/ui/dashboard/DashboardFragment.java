@@ -287,7 +287,7 @@ public class DashboardFragment extends Fragment {
                             String batch = etBatch.getText().toString().trim();
                             if (batch.isEmpty()) batch = prod.getBatchNumber();
 
-                            Purchase purchase = new Purchase(sup.getId(), sup.getName(), prod.getId(), prod.getName(), qty, unitCost, mrp, batch, expiryTs[0]);
+                            final int finalQty = qty; Purchase purchase = new Purchase(sup.getId(), sup.getName(), prod.getId(), prod.getName(), qty, unitCost, mrp, batch, expiryTs[0]);
                             purchase.setPurchaseId("PUR-" + (System.currentTimeMillis() % 100000));
                             purchase.setAmountPaid(paid);
                             purchase.setPaymentStatus(paid >= purchase.getTotalCost() ? "PAID" : "PENDING");
@@ -297,7 +297,7 @@ public class DashboardFragment extends Fragment {
                                 repository.processAtomicPurchase(purchase);
                                 if (isAdded()) {
                                     requireActivity().runOnUiThread(() -> {
-                                        Toast.makeText(requireContext(), "Stock updated (+ " + qty + " " + prod.getName() + ")", Toast.LENGTH_SHORT).show();
+                                        Toast.makeText(requireContext(), "Stock updated (+ " + finalQty + " " + prod.getName() + ")", Toast.LENGTH_SHORT).show();
                                         refreshAll();
                                     });
                                 }
